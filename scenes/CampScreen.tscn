@@ -20,7 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(620, 0)
+custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -31,10 +31,46 @@ horizontal_alignment = 1
 
 [node name="DescriptionLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-text = "The party pauses beside a small fire."
+text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="BreakCampButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="PartyStatusLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-text = "Break Camp"
+text = "Party"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ActionButtons" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GuardianButton" type="Button" parent="CenterContainer/VBoxContainer/ActionButtons"]
+layout_mode = 2
+text = "Speak with Guardian"
+
+[node name="StrikerButton" type="Button" parent="CenterContainer/VBoxContainer/ActionButtons"]
+layout_mode = 2
+text = "Speak with Striker"
+
+[node name="MageButton" type="Button" parent="CenterContainer/VBoxContainer/ActionButtons"]
+layout_mode = 2
+text = "Speak with Mage"
+
+[node name="HealerButton" type="Button" parent="CenterContainer/VBoxContainer/ActionButtons"]
+layout_mode = 2
+text = "Speak with Healer"
+
+[node name="RestButton" type="Button" parent="CenterContainer/VBoxContainer/ActionButtons"]
+layout_mode = 2
+text = "Rest Quietly"
+
+[node name="ResultLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = "Choose one camp action."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ContinueButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = "Continue"

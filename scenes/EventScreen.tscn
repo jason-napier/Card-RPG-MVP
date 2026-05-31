@@ -35,6 +35,12 @@ text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="PartyStatusLabel" type="Label" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="ChoicesContainer" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 8

@@ -4,6 +4,7 @@ signal navigation_requested(screen_name: String)
 
 @onready var party_list: VBoxContainer = $MarginContainer/MainLayout/CombatantsLayout/PartyPanel/PartyList
 @onready var enemy_list: VBoxContainer = $MarginContainer/MainLayout/CombatantsLayout/EnemyPanel/EnemyList
+@onready var encounter_label: Label = $MarginContainer/MainLayout/EncounterLabel
 @onready var current_turn_label: Label = $MarginContainer/MainLayout/CurrentTurnLabel
 @onready var starlight_label: Label = $MarginContainer/MainLayout/StarlightLabel
 @onready var action_buttons: HBoxContainer = $MarginContainer/MainLayout/ActionButtons
@@ -23,6 +24,7 @@ signal navigation_requested(screen_name: String)
 
 var heroes: Array = []
 var enemies: Array = []
+var current_encounter: Dictionary = {}
 var turn_order: Array = []
 var battle_deck: Array = []
 var hand: Array = []
@@ -34,6 +36,7 @@ var current_actor: Dictionary = {}
 var battle_over: bool = false
 var battle_result_saved: bool = false
 var battle_node_advanced: bool = false
+var boss_action_index: int = 0
 var pending_card_index: int = -1
 var guidance_failure_pending: bool = false
 
@@ -59,10 +62,14 @@ func _start_battle() -> void:
 		GameState.start_new_run()
 
 	GameState.reset_battle_temp_states()
+	boss_action_index = 0
 	heroes = _build_heroes()
+	current_encounter = _find_by_id(DataManager.encounters, GameState.current_encounter_id)
 	enemies = _build_encounter_enemies(GameState.current_encounter_id)
 	_setup_card_resources()
-	_add_log("A roadside ambush begins.")
+	_update_encounter_display()
+	_add_log(str(current_encounter.get("intro_text", "A battle begins.")))
+	_apply_boss_start_effects()
 	_rebuild_turn_order()
 	_start_current_turn()
 
@@ -91,7 +98,10 @@ func _build_encounter_enemies(encounter_id: String) -> Array:
 		push_warning("Missing encounter: " + encounter_id)
 		return built_enemies
 
-	for enemy_id in encounter["enemies"]:
+	var encounter_enemy_ids: Array = []
+	encounter_enemy_ids.assign(encounter["enemies"])
+
+	for enemy_id in encounter_enemy_ids:
 		var enemy_data: Dictionary = _find_by_id(DataManager.enemies, enemy_id)
 
 		if enemy_data.is_empty():
@@ -100,13 +110,45 @@ func _build_encounter_enemies(encounter_id: String) -> Array:
 
 		var enemy: Dictionary = enemy_data.duplicate(true)
 		enemy["id"] = "%s_%d" % [enemy_id, enemy_number]
-		enemy["name"] = "%s %d" % [enemy["name"], enemy_number]
+		if encounter_enemy_ids.size() > 1:
+			enemy["name"] = "%s %d" % [enemy["name"], enemy_number]
 		enemy["team"] = "enemy"
 		enemy["defeated"] = false
 		built_enemies.append(enemy)
 		enemy_number += 1
 
 	return built_enemies
+
+
+func _update_encounter_display() -> void:
+	if current_encounter.is_empty():
+		encounter_label.text = "Encounter: Unknown"
+		return
+
+	encounter_label.text = "Encounter: " + str(current_encounter["name"])
+
+
+func _is_doubt_eater_battle() -> bool:
+	return str(current_encounter.get("id", "")) == "doubt_eater_encounter"
+
+
+func _apply_boss_start_effects() -> void:
+	if not _is_doubt_eater_battle():
+		return
+
+	_add_log("The Doubt-Eater watches the party, not with eyes, but with every fear they have carried down the road.")
+
+	if bool(GameState.story_flags.get("boss_vision_bonus", false)):
+		for hero in _get_living_heroes():
+			hero["shield_amount"] = int(hero.get("shield_amount", 0)) + 1
+
+		_add_log("The remembered vision steadies the party. Each hero gains a small shield.")
+
+	if bool(GameState.story_flags.get("boss_forced_courage", false)):
+		for hero in _get_living_heroes():
+			hero["next_attack_bonus"] = int(hero.get("next_attack_bonus", 0)) + 1
+
+		_add_log("Borrowed courage burns in the party's hands. Each hero's next attack gains +1 damage.")
 
 
 func _setup_card_resources() -> void:
@@ -275,7 +317,28 @@ func _attempt_special_guidance(is_reassure: bool) -> void:
 		_resolve_special_guidance(current_actor)
 		_finish_action()
 	else:
+		if not is_reassure:
+			_feed_on_doubt()
 		_show_guidance_failure_options()
+
+
+func _feed_on_doubt() -> void:
+	if not _is_doubt_eater_battle():
+		return
+
+	var boss_index: int = _get_doubt_eater_index()
+
+	if boss_index == -1:
+		return
+
+	var boss: Dictionary = enemies[boss_index]
+	var old_hp: int = int(boss["hp"])
+	boss["hp"] = min(int(boss["max_hp"]), old_hp + 2)
+	enemies[boss_index] = boss
+
+	if int(boss["hp"]) > old_hp:
+		_add_log("The Doubt-Eater feeds on the moment of hesitation and restores 2 HP.")
+		_update_display()
 
 
 func _get_trust_chance(hero: Dictionary) -> int:
@@ -401,6 +464,10 @@ func _heal_hero(hero: Dictionary, amount: int, source_text: String) -> void:
 
 
 func _enemy_take_turn(enemy: Dictionary) -> void:
+	if _is_doubt_eater_battle() and str(enemy.get("id", "")).begins_with("doubt_eater"):
+		_doubt_eater_take_turn(enemy)
+		return
+
 	var target: Dictionary = _get_lowest_hp_living_hero()
 
 	if target.is_empty():
@@ -429,6 +496,67 @@ func _enemy_take_turn(enemy: Dictionary) -> void:
 		_add_log("%s is defeated." % target["name"])
 
 	_finish_action()
+
+
+func _doubt_eater_take_turn(enemy: Dictionary) -> void:
+	if not _is_alive(enemy):
+		_finish_action()
+		return
+
+	var action_step: int = boss_action_index % 3
+	boss_action_index += 1
+
+	if action_step == 0:
+		_add_log("Claw of Doubt.")
+		_enemy_attack_target(enemy, _get_lowest_hp_living_hero())
+	elif action_step == 1:
+		_add_log("The Doubt-Eater reaches for the one whose faith wavers most.")
+		_enemy_attack_target(enemy, _get_lowest_trust_living_hero())
+	else:
+		_add_log("The Doubt-Eater exhales a pulse of starless cold.")
+		for hero in _get_living_heroes():
+			var pulse_damage: int = _apply_damage_to_hero(hero, 2)
+			_add_log("%s takes %d damage from Dark Pulse." % [hero["name"], pulse_damage])
+			_log_hero_defeat_if_needed(hero)
+
+	_finish_action()
+
+
+func _enemy_attack_target(enemy: Dictionary, target: Dictionary) -> void:
+	if target.is_empty():
+		_check_battle_end()
+		return
+
+	var damage: int = max(1, int(enemy["attack"]) - int(target["defense"]))
+	var final_damage: int = _apply_damage_to_hero(target, damage)
+	_add_log("%s attacks %s for %d damage." % [enemy["name"], target["name"], final_damage])
+	_log_hero_defeat_if_needed(target)
+
+
+func _apply_damage_to_hero(hero: Dictionary, damage: int) -> int:
+	if hero.is_empty() or not _is_alive(hero):
+		return 0
+
+	if bool(hero.get("defending", false)):
+		damage = max(1, int(ceil(float(damage) * 0.5)))
+		hero["defending"] = false
+
+	var shield_amount: int = int(hero.get("shield_amount", 0))
+
+	if shield_amount > 0:
+		var blocked_damage: int = min(damage, shield_amount)
+		damage = max(0, damage - blocked_damage)
+		hero["shield_amount"] = max(0, shield_amount - blocked_damage)
+		_add_log("%s's shield blocks %d damage." % [hero["name"], blocked_damage])
+
+	hero["hp"] = max(0, int(hero["hp"]) - damage)
+	return damage
+
+
+func _log_hero_defeat_if_needed(hero: Dictionary) -> void:
+	if int(hero.get("hp", 0)) <= 0 and not bool(hero.get("defeated", false)):
+		hero["defeated"] = true
+		_add_log("%s is defeated." % hero["name"])
 
 
 func _finish_action() -> void:
@@ -719,6 +847,21 @@ func _get_lowest_hp_living_hero() -> Dictionary:
 	return lowest_hp_hero
 
 
+func _get_lowest_trust_living_hero() -> Dictionary:
+	var living_heroes: Array = _get_living_heroes()
+
+	if living_heroes.is_empty():
+		return {}
+
+	var lowest_trust_hero: Dictionary = living_heroes[0]
+
+	for hero in living_heroes:
+		if int(hero.get("trust", 0)) < int(lowest_trust_hero.get("trust", 0)):
+			lowest_trust_hero = hero
+
+	return lowest_trust_hero
+
+
 func _get_most_wounded_living_hero() -> Dictionary:
 	var living_heroes: Array = _get_living_heroes()
 
@@ -765,6 +908,16 @@ func _get_highest_attack_living_enemy() -> Dictionary:
 			highest_attack_enemy = enemy
 
 	return highest_attack_enemy
+
+
+func _get_doubt_eater_index() -> int:
+	for enemy_index in range(enemies.size()):
+		var enemy: Dictionary = enemies[enemy_index]
+
+		if str(enemy.get("id", "")).begins_with("doubt_eater") and _is_alive(enemy):
+			return enemy_index
+
+	return -1
 
 
 func _is_alive(unit: Dictionary) -> bool:
