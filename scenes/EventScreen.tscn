@@ -39,6 +39,23 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_constants/separation = 8
 
+[node name="FailureOptions" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="AcceptResultButton" type="Button" parent="CenterContainer/VBoxContainer/FailureOptions"]
+layout_mode = 2
+text = "Accept Result"
+
+[node name="ReassureButton" type="Button" parent="CenterContainer/VBoxContainer/FailureOptions"]
+layout_mode = 2
+text = "Reassure"
+
+[node name="ForceActionButton" type="Button" parent="CenterContainer/VBoxContainer/FailureOptions"]
+layout_mode = 2
+text = "Force Action"
+
 [node name="MessageLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
 text = ""

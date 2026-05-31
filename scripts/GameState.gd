@@ -10,6 +10,7 @@ var current_node_id: String = ""
 var current_node_data: Dictionary = {}
 var current_encounter_id: String = ""
 var current_event_id: String = ""
+var story_flags: Dictionary = {}
 var run_started: bool = false
 
 
@@ -17,6 +18,7 @@ func start_new_run() -> void:
 	party.clear()
 	player_deck.clear()
 	completed_nodes.clear()
+	story_flags.clear()
 
 	for hero_data in DataManager.characters:
 		var hero: Dictionary = hero_data.duplicate(true)
