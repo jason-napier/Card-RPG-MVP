@@ -1,0 +1,22 @@
+[
+  {
+    "id": "roadside_shade",
+    "name": "Roadside Shade",
+    "max_hp": 14,
+    "hp": 14,
+    "attack": 5,
+    "defense": 2,
+    "speed": 4,
+    "intent": "Strike from the edge of the path."
+  },
+  {
+    "id": "hollow_wolf",
+    "name": "Hollow Wolf",
+    "max_hp": 20,
+    "hp": 20,
+    "attack": 7,
+    "defense": 3,
+    "speed": 6,
+    "intent": "Circle, then lunge at the weakest target."
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "guiding_light",
+    "name": "Guiding Light",
+    "type": "support",
+    "cost": 1,
+    "timing": "player_turn",
+    "description": "Restore a small amount of HP to one hero.",
+    "effect_id": "heal_small",
+    "target_type": "ally"
+  },
+  {
+    "id": "starshield",
+    "name": "Starshield",
+    "type": "defense",
+    "cost": 1,
+    "timing": "player_turn",
+    "description": "Grant temporary protection to one hero.",
+    "effect_id": "gain_block",
+    "target_type": "ally"
+  },
+  {
+    "id": "astral_edge",
+    "name": "Astral Edge",
+    "type": "attack",
+    "cost": 1,
+    "timing": "player_turn",
+    "description": "Give one hero +2 damage on their next Attack.",
+    "effect_id": "next_attack_bonus",
+    "target_type": "ally"
+  },
+  {
+    "id": "clear_sign",
+    "name": "Clear Sign",
+    "type": "utility",
+    "cost": 0,
+    "timing": "player_turn",
+    "description": "Reveal a simple clue about the current danger.",
+    "effect_id": "peek_intent",
+    "target_type": "enemy"
+  },
+  {
+    "id": "thread_unbroken",
+    "name": "Thread Unbroken",
+    "type": "support",
+    "cost": 2,
+    "timing": "player_turn",
+    "description": "Steady the party and prepare for a difficult turn.",
+    "effect_id": "party_focus",
+    "target_type": "party"
+  }
+]

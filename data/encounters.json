@@ -1,0 +1,10 @@
+[
+  {
+    "id": "roadside_shades",
+    "name": "Roadside Shades",
+    "enemies": [
+      "roadside_shade",
+      "roadside_shade"
+    ]
+  }
+]

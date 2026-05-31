@@ -1,0 +1,54 @@
+[
+  {
+    "id": "guardian",
+    "name": "Guardian",
+    "role": "Protector",
+    "max_hp": 34,
+    "hp": 34,
+    "attack": 6,
+    "magic": 2,
+    "defense": 8,
+    "speed": 3,
+    "trust": 0,
+    "instinct": 4
+  },
+  {
+    "id": "striker",
+    "name": "Striker",
+    "role": "Damage",
+    "max_hp": 26,
+    "hp": 26,
+    "attack": 9,
+    "magic": 2,
+    "defense": 4,
+    "speed": 7,
+    "trust": 0,
+    "instinct": 6
+  },
+  {
+    "id": "mage",
+    "name": "Mage",
+    "role": "Caster",
+    "max_hp": 22,
+    "hp": 22,
+    "attack": 3,
+    "magic": 9,
+    "defense": 3,
+    "speed": 5,
+    "trust": 0,
+    "instinct": 7
+  },
+  {
+    "id": "healer",
+    "name": "Healer",
+    "role": "Support",
+    "max_hp": 24,
+    "hp": 24,
+    "attack": 3,
+    "magic": 7,
+    "defense": 4,
+    "speed": 4,
+    "trust": 0,
+    "instinct": 5
+  }
+]

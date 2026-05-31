@@ -1,0 +1,135 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/BattleScreen.gd" id="1_battle"]
+
+[node name="BattleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_battle")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="MainLayout" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+text = "Battle Screen"
+horizontal_alignment = 1
+
+[node name="CombatantsLayout" type="HBoxContainer" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="PartyPanel" type="VBoxContainer" parent="MarginContainer/MainLayout/CombatantsLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PartyTitle" type="Label" parent="MarginContainer/MainLayout/CombatantsLayout/PartyPanel"]
+layout_mode = 2
+text = "Party"
+horizontal_alignment = 1
+
+[node name="PartyList" type="VBoxContainer" parent="MarginContainer/MainLayout/CombatantsLayout/PartyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EnemyPanel" type="VBoxContainer" parent="MarginContainer/MainLayout/CombatantsLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="EnemyTitle" type="Label" parent="MarginContainer/MainLayout/CombatantsLayout/EnemyPanel"]
+layout_mode = 2
+text = "Enemies"
+horizontal_alignment = 1
+
+[node name="EnemyList" type="VBoxContainer" parent="MarginContainer/MainLayout/CombatantsLayout/EnemyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CurrentTurnLabel" type="Label" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+text = "Current turn: -"
+horizontal_alignment = 1
+
+[node name="StarlightLabel" type="Label" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+text = "Starlight: 0 / 10"
+horizontal_alignment = 1
+
+[node name="ActionButtons" type="HBoxContainer" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="AttackButton" type="Button" parent="MarginContainer/MainLayout/ActionButtons"]
+layout_mode = 2
+text = "Attack"
+
+[node name="DefendButton" type="Button" parent="MarginContainer/MainLayout/ActionButtons"]
+layout_mode = 2
+text = "Defend"
+
+[node name="TargetButtons" type="HBoxContainer" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="OutcomeButtons" type="HBoxContainer" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+alignment = 1
+
+[node name="OutcomeButton" type="Button" parent="MarginContainer/MainLayout/OutcomeButtons"]
+layout_mode = 2
+text = "Continue"
+
+[node name="HandTitle" type="Label" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+text = "Card Hand"
+horizontal_alignment = 1
+
+[node name="HandScroll" type="ScrollContainer" parent="MarginContainer/MainLayout"]
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+clip_contents = true
+vertical_scroll_mode = 0
+
+[node name="CardHand" type="HBoxContainer" parent="MarginContainer/MainLayout/HandScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="LogTitle" type="Label" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+text = "Battle Log"
+horizontal_alignment = 1
+
+[node name="BattleLogScroll" type="ScrollContainer" parent="MarginContainer/MainLayout"]
+custom_minimum_size = Vector2(0, 280)
+layout_mode = 2
+clip_contents = true
+horizontal_scroll_mode = 0
+
+[node name="BattleLog" type="Label" parent="MarginContainer/MainLayout/BattleLogScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = ""
+autowrap_mode = 3

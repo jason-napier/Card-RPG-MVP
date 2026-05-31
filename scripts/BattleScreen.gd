@@ -1,0 +1,595 @@
+extends Control
+
+signal navigation_requested(screen_name: String)
+
+@onready var party_list: VBoxContainer = $MarginContainer/MainLayout/CombatantsLayout/PartyPanel/PartyList
+@onready var enemy_list: VBoxContainer = $MarginContainer/MainLayout/CombatantsLayout/EnemyPanel/EnemyList
+@onready var current_turn_label: Label = $MarginContainer/MainLayout/CurrentTurnLabel
+@onready var starlight_label: Label = $MarginContainer/MainLayout/StarlightLabel
+@onready var action_buttons: HBoxContainer = $MarginContainer/MainLayout/ActionButtons
+@onready var attack_button: Button = $MarginContainer/MainLayout/ActionButtons/AttackButton
+@onready var defend_button: Button = $MarginContainer/MainLayout/ActionButtons/DefendButton
+@onready var target_buttons: HBoxContainer = $MarginContainer/MainLayout/TargetButtons
+@onready var outcome_buttons: HBoxContainer = $MarginContainer/MainLayout/OutcomeButtons
+@onready var outcome_button: Button = $MarginContainer/MainLayout/OutcomeButtons/OutcomeButton
+@onready var card_hand: HBoxContainer = $MarginContainer/MainLayout/HandScroll/CardHand
+@onready var battle_log_scroll: ScrollContainer = $MarginContainer/MainLayout/BattleLogScroll
+@onready var battle_log: Label = $MarginContainer/MainLayout/BattleLogScroll/BattleLog
+
+var heroes: Array = []
+var enemies: Array = []
+var turn_order: Array = []
+var battle_deck: Array = []
+var hand: Array = []
+var discard_pile: Array = []
+var current_starlight: int = 0
+var max_starlight: int = 10
+var current_turn_index: int = 0
+var current_actor: Dictionary = {}
+var battle_over: bool = false
+var pending_card_index: int = -1
+
+
+func _ready() -> void:
+	attack_button.pressed.connect(_on_attack_button_pressed)
+	defend_button.pressed.connect(_on_defend_button_pressed)
+	outcome_button.pressed.connect(_on_outcome_button_pressed)
+
+	outcome_buttons.hide()
+	target_buttons.hide()
+	_start_battle()
+
+
+func _start_battle() -> void:
+	heroes = _build_heroes()
+	enemies = _build_encounter_enemies("roadside_shades")
+	_setup_card_resources()
+	_add_log("A roadside ambush begins.")
+	_rebuild_turn_order()
+	_start_current_turn()
+
+
+func _build_heroes() -> Array:
+	var built_heroes: Array = []
+
+	for hero_data in DataManager.characters:
+		var hero: Dictionary = hero_data.duplicate(true)
+		hero["team"] = "hero"
+		hero["defending"] = false
+		hero["defeated"] = false
+		hero["shield_amount"] = 0
+		hero["next_attack_bonus"] = 0
+		built_heroes.append(hero)
+
+	return built_heroes
+
+
+func _build_encounter_enemies(encounter_id: String) -> Array:
+	var encounter: Dictionary = _find_by_id(DataManager.encounters, encounter_id)
+	var built_enemies: Array = []
+	var enemy_number: int = 1
+
+	if encounter.is_empty():
+		push_warning("Missing encounter: " + encounter_id)
+		return built_enemies
+
+	for enemy_id in encounter["enemies"]:
+		var enemy_data: Dictionary = _find_by_id(DataManager.enemies, enemy_id)
+
+		if enemy_data.is_empty():
+			push_warning("Missing enemy: " + str(enemy_id))
+			continue
+
+		var enemy: Dictionary = enemy_data.duplicate(true)
+		enemy["id"] = "%s_%d" % [enemy_id, enemy_number]
+		enemy["name"] = "%s %d" % [enemy["name"], enemy_number]
+		enemy["team"] = "enemy"
+		enemy["defeated"] = false
+		built_enemies.append(enemy)
+		enemy_number += 1
+
+	return built_enemies
+
+
+func _setup_card_resources() -> void:
+	battle_deck.clear()
+	hand.clear()
+	discard_pile.clear()
+
+	for card_data in DataManager.cards:
+		var card: Dictionary = card_data.duplicate(true)
+		battle_deck.append(card)
+
+	battle_deck.shuffle()
+	current_starlight = 3
+	max_starlight = 10
+	_draw_until_hand_size(5)
+	_update_card_display()
+	_add_log("You draw your opening hand.")
+
+
+func _find_by_id(items: Array, wanted_id: String) -> Dictionary:
+	for item in items:
+		if item is Dictionary and item.get("id", "") == wanted_id:
+			return item
+
+	return {}
+
+
+func _rebuild_turn_order() -> void:
+	turn_order.clear()
+
+	for hero in heroes:
+		if _is_alive(hero):
+			turn_order.append(hero)
+
+	for enemy in enemies:
+		if _is_alive(enemy):
+			turn_order.append(enemy)
+
+	turn_order.sort_custom(_sort_by_speed)
+
+
+func _sort_by_speed(a: Dictionary, b: Dictionary) -> bool:
+	return int(a.get("speed", 0)) > int(b.get("speed", 0))
+
+
+func _start_current_turn() -> void:
+	_update_display()
+	_clear_target_buttons()
+
+	if battle_over:
+		return
+
+	if _check_battle_end():
+		return
+
+	if turn_order.is_empty():
+		return
+
+	if current_turn_index >= turn_order.size():
+		current_turn_index = 0
+
+	current_actor = turn_order[current_turn_index]
+
+	if not _is_alive(current_actor):
+		_advance_turn()
+		return
+
+	current_turn_label.text = "Current turn: " + str(current_actor["name"])
+
+	if current_actor["team"] == "hero":
+		# Defending only lasts until it blocks damage or the hero's next turn begins.
+		current_actor["defending"] = false
+		action_buttons.show()
+		_update_card_display()
+	else:
+		action_buttons.hide()
+		_update_card_display()
+		_enemy_take_turn(current_actor)
+
+
+func _on_attack_button_pressed() -> void:
+	var living_enemies: Array = _get_living_enemies()
+
+	if living_enemies.is_empty():
+		_check_battle_end()
+		return
+
+	action_buttons.hide()
+
+	if living_enemies.size() == 1:
+		_hero_attack(current_actor, living_enemies[0])
+	else:
+		_show_target_buttons(living_enemies)
+
+
+func _show_target_buttons(targets: Array) -> void:
+	_clear_target_buttons()
+	target_buttons.show()
+
+	for target in targets:
+		var button: Button = Button.new()
+		button.text = "%s (%d/%d HP)" % [target["name"], target["hp"], target["max_hp"]]
+		button.pressed.connect(_on_target_button_pressed.bind(target))
+		target_buttons.add_child(button)
+
+
+func _on_target_button_pressed(target: Dictionary) -> void:
+	_clear_target_buttons()
+	_hero_attack(current_actor, target)
+
+
+func _hero_attack(hero: Dictionary, enemy: Dictionary) -> void:
+	var attack_bonus: int = int(hero.get("next_attack_bonus", 0))
+	var damage: int = max(1, int(hero["attack"]) + attack_bonus - int(enemy["defense"]))
+	enemy["hp"] = max(0, int(enemy["hp"]) - damage)
+	hero["next_attack_bonus"] = 0
+
+	_add_log("%s attacks %s for %d damage." % [hero["name"], enemy["name"], damage])
+
+	if int(enemy["hp"]) <= 0:
+		enemy["defeated"] = true
+		_add_log("%s is defeated." % enemy["name"])
+
+	_finish_action()
+
+
+func _on_defend_button_pressed() -> void:
+	current_actor["defending"] = true
+	_add_log("%s defends." % current_actor["name"])
+	action_buttons.hide()
+	_finish_action()
+
+
+func _enemy_take_turn(enemy: Dictionary) -> void:
+	var target: Dictionary = _get_lowest_hp_living_hero()
+
+	if target.is_empty():
+		_check_battle_end()
+		return
+
+	var damage: int = max(1, int(enemy["attack"]) - int(target["defense"]))
+
+	if bool(target.get("defending", false)):
+		damage = max(1, int(ceil(float(damage) * 0.5)))
+		target["defending"] = false
+
+	var shield_amount: int = int(target.get("shield_amount", 0))
+
+	if shield_amount > 0:
+		var blocked_damage: int = min(damage, shield_amount)
+		damage = max(0, damage - blocked_damage)
+		target["shield_amount"] = max(0, shield_amount - blocked_damage)
+		_add_log("%s's shield blocks %d damage." % [target["name"], blocked_damage])
+
+	target["hp"] = max(0, int(target["hp"]) - damage)
+	_add_log("%s attacks %s for %d damage." % [enemy["name"], target["name"], damage])
+
+	if int(target["hp"]) <= 0:
+		target["defeated"] = true
+		_add_log("%s is defeated." % target["name"])
+
+	_finish_action()
+
+
+func _finish_action() -> void:
+	_rebuild_turn_order()
+
+	if _check_battle_end():
+		_update_display()
+		return
+
+	_advance_turn()
+
+
+func _advance_turn() -> void:
+	if turn_order.is_empty():
+		return
+
+	var next_index: int = 0
+
+	if not current_actor.is_empty():
+		var actor_index: int = turn_order.find(current_actor)
+		if actor_index != -1:
+			next_index = actor_index + 1
+		else:
+			next_index = current_turn_index
+
+	if next_index >= turn_order.size():
+		_start_new_round()
+		next_index = 0
+
+	current_turn_index = next_index % turn_order.size()
+	_start_current_turn()
+
+
+func _start_new_round() -> void:
+	current_starlight = min(max_starlight, current_starlight + 3)
+	_draw_cards(1)
+	_add_log("A new round begins. You gain 3 Starlight and draw 1 card.")
+	_update_card_display()
+
+
+func _draw_until_hand_size(target_hand_size: int) -> void:
+	while hand.size() < target_hand_size:
+		if not _draw_one_card():
+			return
+
+
+func _draw_cards(card_count: int) -> void:
+	for card_number in range(card_count):
+		if not _draw_one_card():
+			return
+
+
+func _draw_one_card() -> bool:
+	if battle_deck.is_empty():
+		_shuffle_discard_into_deck()
+
+	if battle_deck.is_empty():
+		return false
+
+	var drawn_card: Dictionary = battle_deck.pop_back()
+	hand.append(drawn_card)
+	return true
+
+
+func _shuffle_discard_into_deck() -> void:
+	if discard_pile.is_empty():
+		return
+
+	for card in discard_pile:
+		battle_deck.append(card)
+
+	discard_pile.clear()
+	battle_deck.shuffle()
+	_add_log("The discard pile is shuffled back into the deck.")
+
+
+func _update_card_display() -> void:
+	_clear_children(card_hand)
+	starlight_label.text = "Starlight: %d / %d" % [current_starlight, max_starlight]
+
+	for card_index in range(hand.size()):
+		var card: Dictionary = hand[card_index]
+		var button: Button = Button.new()
+		button.custom_minimum_size = Vector2(170, 110)
+		button.text = "%s\nCost: %d\n%s" % [
+			card["name"],
+			card["cost"],
+			card["description"]
+		]
+		button.disabled = not _can_play_card(card)
+		button.pressed.connect(_on_card_button_pressed.bind(card_index))
+		card_hand.add_child(button)
+
+
+func _can_play_card(card: Dictionary) -> bool:
+	if battle_over:
+		return false
+
+	if not _is_hero_turn():
+		return false
+
+	if current_starlight < int(card["cost"]):
+		return false
+
+	if _card_needs_hero_target(card) and _get_living_heroes().is_empty():
+		return false
+
+	return true
+
+
+func _is_hero_turn() -> bool:
+	return not current_actor.is_empty() and current_actor.get("team", "") == "hero"
+
+
+func _on_card_button_pressed(card_index: int) -> void:
+	if card_index < 0 or card_index >= hand.size():
+		return
+
+	var card: Dictionary = hand[card_index]
+
+	if not _can_play_card(card):
+		_add_log("Not enough Starlight or no valid target for %s." % card["name"])
+		return
+
+	_clear_target_buttons()
+
+	if _card_needs_hero_target(card):
+		pending_card_index = card_index
+		_show_hero_card_targets()
+	else:
+		_play_card(card_index, {})
+
+
+func _card_needs_hero_target(card: Dictionary) -> bool:
+	var effect_id: String = str(card.get("effect_id", ""))
+	return effect_id == "heal_small" or effect_id == "gain_block" or effect_id == "next_attack_bonus"
+
+
+func _show_hero_card_targets() -> void:
+	_clear_target_buttons()
+	target_buttons.show()
+
+	for hero in _get_living_heroes():
+		var button: Button = Button.new()
+		button.text = "%s (%d/%d HP)" % [hero["name"], hero["hp"], hero["max_hp"]]
+		button.pressed.connect(_on_card_target_pressed.bind(hero))
+		target_buttons.add_child(button)
+
+
+func _on_card_target_pressed(target: Dictionary) -> void:
+	var card_index: int = pending_card_index
+	pending_card_index = -1
+	_clear_target_buttons()
+	_play_card(card_index, target)
+
+
+func _play_card(card_index: int, target: Dictionary) -> void:
+	if card_index < 0 or card_index >= hand.size():
+		return
+
+	var card: Dictionary = hand[card_index]
+
+	if not _can_play_card(card):
+		return
+
+	current_starlight -= int(card["cost"])
+	_apply_card_effect(card, target)
+	discard_pile.append(card)
+	hand.remove_at(card_index)
+	_update_display()
+	_update_card_display()
+
+
+func _apply_card_effect(card: Dictionary, target: Dictionary) -> void:
+	var effect_id: String = str(card.get("effect_id", ""))
+
+	if effect_id == "heal_small":
+		var old_hp: int = int(target["hp"])
+		target["hp"] = min(int(target["max_hp"]), old_hp + 3)
+		var healed_amount: int = int(target["hp"]) - old_hp
+		_add_log("%s heals %s for %d HP." % [card["name"], target["name"], healed_amount])
+	elif effect_id == "gain_block":
+		target["shield_amount"] = int(target.get("shield_amount", 0)) + 2
+		_add_log("%s gives %s a 2 point shield." % [card["name"], target["name"]])
+	elif effect_id == "next_attack_bonus":
+		target["next_attack_bonus"] = int(target.get("next_attack_bonus", 0)) + 2
+		_add_log("%s gives %s +2 damage on their next Attack." % [card["name"], target["name"]])
+	elif effect_id == "peek_intent":
+		_add_log("Clear Sign will affect Trust checks later.")
+	elif effect_id == "party_focus":
+		_add_log("Thread Unbroken will prevent defeat later.")
+	else:
+		_add_log("%s has no effect yet." % card["name"])
+
+
+func _check_battle_end() -> bool:
+	if _get_living_enemies().is_empty():
+		battle_over = true
+		action_buttons.hide()
+		target_buttons.hide()
+		outcome_button.text = "Go to Reward Screen"
+		outcome_buttons.show()
+		current_turn_label.text = "Victory!"
+		_add_log("Victory!")
+		_update_card_display()
+		return true
+
+	if _get_living_heroes().is_empty():
+		battle_over = true
+		action_buttons.hide()
+		target_buttons.hide()
+		outcome_button.text = "Return to Journey Map"
+		outcome_buttons.show()
+		current_turn_label.text = "Defeat..."
+		_add_log("Defeat...")
+		_update_card_display()
+		return true
+
+	return false
+
+
+func _on_outcome_button_pressed() -> void:
+	if _get_living_enemies().is_empty():
+		navigation_requested.emit("reward")
+	else:
+		navigation_requested.emit("journey_map")
+
+
+func _get_living_heroes() -> Array:
+	var living: Array = []
+
+	for hero in heroes:
+		if _is_alive(hero):
+			living.append(hero)
+
+	return living
+
+
+func _get_living_enemies() -> Array:
+	var living: Array = []
+
+	for enemy in enemies:
+		if _is_alive(enemy):
+			living.append(enemy)
+
+	return living
+
+
+func _get_lowest_hp_living_hero() -> Dictionary:
+	var living_heroes: Array = _get_living_heroes()
+
+	if living_heroes.is_empty():
+		return {}
+
+	var lowest_hp_hero: Dictionary = living_heroes[0]
+
+	for hero in living_heroes:
+		if int(hero["hp"]) < int(lowest_hp_hero["hp"]):
+			lowest_hp_hero = hero
+
+	return lowest_hp_hero
+
+
+func _is_alive(unit: Dictionary) -> bool:
+	return int(unit.get("hp", 0)) > 0 and not bool(unit.get("defeated", false))
+
+
+func _update_display() -> void:
+	_clear_children(party_list)
+	_clear_children(enemy_list)
+
+	for hero in heroes:
+		var label: Label = Label.new()
+		var status: String = ""
+
+		if not _is_alive(hero):
+			status = " - defeated"
+		elif bool(hero.get("defending", false)):
+			status = " - defending"
+
+		var card_state: String = ""
+		var shield_amount: int = int(hero.get("shield_amount", 0))
+		var next_attack_bonus: int = int(hero.get("next_attack_bonus", 0))
+
+		if shield_amount > 0:
+			card_state += " | Shield %d" % shield_amount
+
+		if next_attack_bonus > 0:
+			card_state += " | Next Attack +%d" % next_attack_bonus
+
+		label.text = "%s | HP %d/%d | Trust %d | %s%s%s" % [
+			hero["name"],
+			hero["hp"],
+			hero["max_hp"],
+			hero["trust"],
+			hero["role"],
+			status,
+			card_state
+		]
+		party_list.add_child(label)
+
+	for enemy in enemies:
+		var label: Label = Label.new()
+		var status: String = ""
+
+		if not _is_alive(enemy):
+			status = " - defeated"
+
+		label.text = "%s | HP %d/%d | Intent: %s%s" % [
+			enemy["name"],
+			enemy["hp"],
+			enemy["max_hp"],
+			enemy["intent"],
+			status
+		]
+		enemy_list.add_child(label)
+
+
+func _add_log(message: String) -> void:
+	if battle_log.text.is_empty():
+		battle_log.text = message
+	else:
+		battle_log.text += "\n" + message
+
+	# Keep new entries visible without letting the log resize the battle UI.
+	call_deferred("_scroll_battle_log_to_bottom")
+
+
+func _scroll_battle_log_to_bottom() -> void:
+	await get_tree().process_frame
+	battle_log_scroll.scroll_vertical = int(battle_log_scroll.get_v_scroll_bar().max_value)
+
+
+func _clear_target_buttons() -> void:
+	_clear_children(target_buttons)
+	target_buttons.hide()
+
+
+func _clear_children(container: Node) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
