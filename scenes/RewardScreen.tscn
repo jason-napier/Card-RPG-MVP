@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/ReturnToJourneyScreen.gd" id="1_return"]
+[ext_resource type="Script" path="res://scripts/RewardScreen.gd" id="1_reward"]
 
 [node name="RewardScreen" type="Control"]
 layout_mode = 3
@@ -9,7 +9,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_return")
+script = ExtResource("1_reward")
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -20,6 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(520, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -28,6 +29,33 @@ layout_mode = 2
 text = "Reward Screen"
 horizontal_alignment = 1
 
-[node name="JourneyMapButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="MessageLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-text = "Return to Journey Map"
+text = "Choose one reward."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RewardButtons" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="AddCardButton" type="Button" parent="CenterContainer/VBoxContainer/RewardButtons"]
+layout_mode = 2
+text = "Add Card"
+
+[node name="RestorePartyButton" type="Button" parent="CenterContainer/VBoxContainer/RewardButtons"]
+layout_mode = 2
+text = "Restore Party"
+
+[node name="BuildTrustButton" type="Button" parent="CenterContainer/VBoxContainer/RewardButtons"]
+layout_mode = 2
+text = "Build Trust"
+
+[node name="ChoicesContainer" type="VBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ContinueButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = "Continue"

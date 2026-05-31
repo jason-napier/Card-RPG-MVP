@@ -828,7 +828,9 @@ func _add_log(message: String) -> void:
 
 func _scroll_battle_log_to_bottom() -> void:
 	await get_tree().process_frame
-	battle_log_scroll.scroll_vertical = int(battle_log_scroll.get_v_scroll_bar().max_value)
+	await get_tree().process_frame
+	var scroll_bar: VScrollBar = battle_log_scroll.get_v_scroll_bar()
+	battle_log_scroll.scroll_vertical = int(scroll_bar.max_value)
 
 
 func _clear_target_buttons() -> void:

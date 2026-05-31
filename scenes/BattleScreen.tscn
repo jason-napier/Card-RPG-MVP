@@ -144,7 +144,7 @@ text = "Battle Log"
 horizontal_alignment = 1
 
 [node name="BattleLogScroll" type="ScrollContainer" parent="MarginContainer/MainLayout"]
-custom_minimum_size = Vector2(0, 280)
+custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
 clip_contents = true
 horizontal_scroll_mode = 0
