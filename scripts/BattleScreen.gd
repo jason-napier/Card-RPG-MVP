@@ -9,6 +9,11 @@ signal navigation_requested(screen_name: String)
 @onready var action_buttons: HBoxContainer = $MarginContainer/MainLayout/ActionButtons
 @onready var attack_button: Button = $MarginContainer/MainLayout/ActionButtons/AttackButton
 @onready var defend_button: Button = $MarginContainer/MainLayout/ActionButtons/DefendButton
+@onready var special_guidance_button: Button = $MarginContainer/MainLayout/ActionButtons/SpecialGuidanceButton
+@onready var guidance_failure_options: HBoxContainer = $MarginContainer/MainLayout/GuidanceFailureOptions
+@onready var accept_result_button: Button = $MarginContainer/MainLayout/GuidanceFailureOptions/AcceptResultButton
+@onready var reassure_button: Button = $MarginContainer/MainLayout/GuidanceFailureOptions/ReassureButton
+@onready var force_action_button: Button = $MarginContainer/MainLayout/GuidanceFailureOptions/ForceActionButton
 @onready var target_buttons: HBoxContainer = $MarginContainer/MainLayout/TargetButtons
 @onready var outcome_buttons: HBoxContainer = $MarginContainer/MainLayout/OutcomeButtons
 @onready var outcome_button: Button = $MarginContainer/MainLayout/OutcomeButtons/OutcomeButton
@@ -28,15 +33,22 @@ var current_turn_index: int = 0
 var current_actor: Dictionary = {}
 var battle_over: bool = false
 var pending_card_index: int = -1
+var guidance_failure_pending: bool = false
 
 
 func _ready() -> void:
+	randomize()
 	attack_button.pressed.connect(_on_attack_button_pressed)
 	defend_button.pressed.connect(_on_defend_button_pressed)
+	special_guidance_button.pressed.connect(_on_special_guidance_button_pressed)
+	accept_result_button.pressed.connect(_on_accept_result_button_pressed)
+	reassure_button.pressed.connect(_on_reassure_button_pressed)
+	force_action_button.pressed.connect(_on_force_action_button_pressed)
 	outcome_button.pressed.connect(_on_outcome_button_pressed)
 
 	outcome_buttons.hide()
 	target_buttons.hide()
+	guidance_failure_options.hide()
 	_start_battle()
 
 
@@ -137,6 +149,8 @@ func _sort_by_speed(a: Dictionary, b: Dictionary) -> bool:
 func _start_current_turn() -> void:
 	_update_display()
 	_clear_target_buttons()
+	guidance_failure_pending = false
+	guidance_failure_options.hide()
 
 	if battle_over:
 		return
@@ -161,6 +175,7 @@ func _start_current_turn() -> void:
 	if current_actor["team"] == "hero":
 		# Defending only lasts until it blocks damage or the hero's next turn begins.
 		current_actor["defending"] = false
+		special_guidance_button.text = "Special Guidance - Trust %d%%" % _get_trust_chance(current_actor)
 		action_buttons.show()
 		_update_card_display()
 	else:
@@ -220,6 +235,157 @@ func _on_defend_button_pressed() -> void:
 	_add_log("%s defends." % current_actor["name"])
 	action_buttons.hide()
 	_finish_action()
+
+
+func _on_special_guidance_button_pressed() -> void:
+	action_buttons.hide()
+	_clear_target_buttons()
+	_attempt_special_guidance(false)
+
+
+func _attempt_special_guidance(is_reassure: bool) -> void:
+	var trust_chance: int = _get_trust_chance(current_actor)
+	var trust_roll: int = randi_range(1, 100)
+	var reroll_text: String = ""
+
+	if is_reassure:
+		reroll_text = " after reassurance"
+
+	_add_log("%s rolls Trust%s: %d vs %d%%." % [
+		current_actor["name"],
+		reroll_text,
+		trust_roll,
+		trust_chance
+	])
+
+	if trust_roll <= trust_chance:
+		_hide_guidance_failure_options()
+		_resolve_special_guidance(current_actor)
+		_finish_action()
+	else:
+		_show_guidance_failure_options()
+
+
+func _get_trust_chance(hero: Dictionary) -> int:
+	return int(clamp(int(hero.get("trust", 0)), 5, 95))
+
+
+func _show_guidance_failure_options() -> void:
+	guidance_failure_pending = true
+	action_buttons.hide()
+	target_buttons.hide()
+	guidance_failure_options.show()
+	_add_log("%s hesitates. Choose how to respond." % current_actor["name"])
+	_update_card_display()
+
+
+func _hide_guidance_failure_options() -> void:
+	guidance_failure_pending = false
+	guidance_failure_options.hide()
+	_update_card_display()
+
+
+func _on_accept_result_button_pressed() -> void:
+	_hide_guidance_failure_options()
+	_resolve_instinct_action(current_actor)
+	_finish_action()
+
+
+func _on_reassure_button_pressed() -> void:
+	if current_starlight < 2:
+		_add_log("Not enough Starlight to reassure.")
+		return
+
+	current_starlight -= 2
+	_add_log("You spend 2 Starlight to reassure %s." % current_actor["name"])
+	_update_card_display()
+	_attempt_special_guidance(true)
+
+
+func _on_force_action_button_pressed() -> void:
+	_hide_guidance_failure_options()
+	current_actor["trust"] = max(0, int(current_actor.get("trust", 0)) - 15)
+	_add_log("You force %s to act. Trust decreases by 15." % current_actor["name"])
+	_resolve_special_guidance(current_actor)
+	_finish_action()
+
+
+func _resolve_special_guidance(hero: Dictionary) -> void:
+	var hero_id: String = str(hero.get("id", ""))
+
+	if hero_id == "guardian":
+		hero["shield_amount"] = int(hero.get("shield_amount", 0)) + 4
+
+		for ally in _get_living_heroes():
+			if ally != hero:
+				ally["shield_amount"] = int(ally.get("shield_amount", 0)) + 2
+
+		_add_log("Impossible Stand: Guardian shields the party.")
+	elif hero_id == "striker":
+		var target: Dictionary = _get_lowest_hp_living_enemy()
+
+		if not target.is_empty():
+			var damage: int = max(1, int(hero["attack"]) + 3 - int(target["defense"]))
+			_deal_damage_to_enemy("Perfect Opening: Striker", target, damage)
+	elif hero_id == "mage":
+		var living_enemies: Array = _get_living_enemies()
+
+		for enemy in living_enemies:
+			_deal_damage_to_enemy("Starfire Vision: Mage", enemy, 3)
+
+		if living_enemies.is_empty():
+			_add_log("Starfire Vision has no targets.")
+	elif hero_id == "healer":
+		for ally in _get_living_heroes():
+			_heal_hero(ally, 2, "Rewriting Mercy")
+	else:
+		_add_log("%s has no Special Guidance effect yet." % hero["name"])
+
+
+func _resolve_instinct_action(hero: Dictionary) -> void:
+	var hero_id: String = str(hero.get("id", ""))
+
+	if hero_id == "guardian":
+		var ally: Dictionary = _get_most_wounded_living_hero()
+
+		if not ally.is_empty():
+			ally["shield_amount"] = int(ally.get("shield_amount", 0)) + 3
+			_add_log("Guardian follows instinct and protects %s with a 3 point shield." % ally["name"])
+	elif hero_id == "striker":
+		var target: Dictionary = _get_lowest_hp_living_enemy()
+
+		if not target.is_empty():
+			var damage: int = max(1, int(hero["attack"]) - int(target["defense"]))
+			_deal_damage_to_enemy("Striker follows instinct and attacks", target, damage)
+	elif hero_id == "mage":
+		var target: Dictionary = _get_highest_attack_living_enemy()
+
+		if not target.is_empty():
+			var damage: int = max(1, int(hero["magic"]) - int(target["defense"]))
+			_deal_damage_to_enemy("Mage follows instinct and casts at", target, damage)
+	elif hero_id == "healer":
+		var ally: Dictionary = _get_lowest_hp_living_hero()
+
+		if not ally.is_empty():
+			_heal_hero(ally, 3, "Healer follows instinct")
+	else:
+		_add_log("%s has no Instinct action yet." % hero["name"])
+
+
+func _deal_damage_to_enemy(source_text: String, enemy: Dictionary, damage: int) -> void:
+	enemy["hp"] = max(0, int(enemy["hp"]) - damage)
+	_add_log("%s hits %s for %d damage." % [source_text, enemy["name"], damage])
+
+	if int(enemy["hp"]) <= 0:
+		enemy["defeated"] = true
+		_add_log("%s is defeated." % enemy["name"])
+
+
+func _heal_hero(hero: Dictionary, amount: int, source_text: String) -> void:
+	var old_hp: int = int(hero["hp"])
+	hero["hp"] = min(int(hero["max_hp"]), old_hp + amount)
+	var healed_amount: int = int(hero["hp"]) - old_hp
+	_add_log("%s heals %s for %d HP." % [source_text, hero["name"], healed_amount])
 
 
 func _enemy_take_turn(enemy: Dictionary) -> void:
@@ -349,6 +515,9 @@ func _can_play_card(card: Dictionary) -> bool:
 	if battle_over:
 		return false
 
+	if guidance_failure_pending:
+		return false
+
 	if not _is_hero_turn():
 		return false
 
@@ -451,6 +620,8 @@ func _check_battle_end() -> bool:
 		battle_over = true
 		action_buttons.hide()
 		target_buttons.hide()
+		guidance_failure_pending = false
+		guidance_failure_options.hide()
 		outcome_button.text = "Go to Reward Screen"
 		outcome_buttons.show()
 		current_turn_label.text = "Victory!"
@@ -462,6 +633,8 @@ func _check_battle_end() -> bool:
 		battle_over = true
 		action_buttons.hide()
 		target_buttons.hide()
+		guidance_failure_pending = false
+		guidance_failure_options.hide()
 		outcome_button.text = "Return to Journey Map"
 		outcome_buttons.show()
 		current_turn_label.text = "Defeat..."
@@ -512,6 +685,54 @@ func _get_lowest_hp_living_hero() -> Dictionary:
 			lowest_hp_hero = hero
 
 	return lowest_hp_hero
+
+
+func _get_most_wounded_living_hero() -> Dictionary:
+	var living_heroes: Array = _get_living_heroes()
+
+	if living_heroes.is_empty():
+		return {}
+
+	var most_wounded_hero: Dictionary = living_heroes[0]
+
+	for hero in living_heroes:
+		var missing_hp: int = int(hero["max_hp"]) - int(hero["hp"])
+		var most_missing_hp: int = int(most_wounded_hero["max_hp"]) - int(most_wounded_hero["hp"])
+
+		if missing_hp > most_missing_hp:
+			most_wounded_hero = hero
+
+	return most_wounded_hero
+
+
+func _get_lowest_hp_living_enemy() -> Dictionary:
+	var living_enemies: Array = _get_living_enemies()
+
+	if living_enemies.is_empty():
+		return {}
+
+	var lowest_hp_enemy: Dictionary = living_enemies[0]
+
+	for enemy in living_enemies:
+		if int(enemy["hp"]) < int(lowest_hp_enemy["hp"]):
+			lowest_hp_enemy = enemy
+
+	return lowest_hp_enemy
+
+
+func _get_highest_attack_living_enemy() -> Dictionary:
+	var living_enemies: Array = _get_living_enemies()
+
+	if living_enemies.is_empty():
+		return {}
+
+	var highest_attack_enemy: Dictionary = living_enemies[0]
+
+	for enemy in living_enemies:
+		if int(enemy["attack"]) > int(highest_attack_enemy["attack"]):
+			highest_attack_enemy = enemy
+
+	return highest_attack_enemy
 
 
 func _is_alive(unit: Dictionary) -> bool:

@@ -19,9 +19,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 48
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 48
 
 [node name="MainLayout" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
@@ -87,6 +87,27 @@ text = "Attack"
 [node name="DefendButton" type="Button" parent="MarginContainer/MainLayout/ActionButtons"]
 layout_mode = 2
 text = "Defend"
+
+[node name="SpecialGuidanceButton" type="Button" parent="MarginContainer/MainLayout/ActionButtons"]
+layout_mode = 2
+text = "Special Guidance - Trust 5%"
+
+[node name="GuidanceFailureOptions" type="HBoxContainer" parent="MarginContainer/MainLayout"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="AcceptResultButton" type="Button" parent="MarginContainer/MainLayout/GuidanceFailureOptions"]
+layout_mode = 2
+text = "Accept Result"
+
+[node name="ReassureButton" type="Button" parent="MarginContainer/MainLayout/GuidanceFailureOptions"]
+layout_mode = 2
+text = "Reassure"
+
+[node name="ForceActionButton" type="Button" parent="MarginContainer/MainLayout/GuidanceFailureOptions"]
+layout_mode = 2
+text = "Force Action"
 
 [node name="TargetButtons" type="HBoxContainer" parent="MarginContainer/MainLayout"]
 layout_mode = 2
