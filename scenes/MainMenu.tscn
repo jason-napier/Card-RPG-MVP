@@ -30,4 +30,4 @@ horizontal_alignment = 1
 
 [node name="JourneyMapButton" type="Button" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-text = "Go to Journey Map"
+text = "Start"

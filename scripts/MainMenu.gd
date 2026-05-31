@@ -10,5 +10,6 @@ func _ready() -> void:
 
 
 func _on_journey_map_button_pressed() -> void:
+	GameState.start_new_run()
 	# Ask Main.gd to handle the actual screen change.
 	navigation_requested.emit("journey_map")

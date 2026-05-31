@@ -9,7 +9,7 @@
     "magic": 2,
     "defense": 8,
     "speed": 3,
-    "trust": 0,
+    "trust": 50,
     "instinct": 4
   },
   {
@@ -48,7 +48,7 @@
     "magic": 7,
     "defense": 4,
     "speed": 4,
-    "trust": 0,
+    "trust": 50,
     "instinct": 5
   }
 ]

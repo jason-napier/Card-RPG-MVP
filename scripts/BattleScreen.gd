@@ -32,6 +32,7 @@ var max_starlight: int = 10
 var current_turn_index: int = 0
 var current_actor: Dictionary = {}
 var battle_over: bool = false
+var battle_result_saved: bool = false
 var pending_card_index: int = -1
 var guidance_failure_pending: bool = false
 
@@ -53,8 +54,12 @@ func _ready() -> void:
 
 
 func _start_battle() -> void:
+	if not GameState.run_started:
+		GameState.start_new_run()
+
+	GameState.reset_battle_temp_states()
 	heroes = _build_heroes()
-	enemies = _build_encounter_enemies("roadside_shades")
+	enemies = _build_encounter_enemies(GameState.current_encounter_id)
 	_setup_card_resources()
 	_add_log("A roadside ambush begins.")
 	_rebuild_turn_order()
@@ -64,7 +69,7 @@ func _start_battle() -> void:
 func _build_heroes() -> Array:
 	var built_heroes: Array = []
 
-	for hero_data in DataManager.characters:
+	for hero_data in GameState.party:
 		var hero: Dictionary = hero_data.duplicate(true)
 		hero["team"] = "hero"
 		hero["defending"] = false
@@ -108,7 +113,13 @@ func _setup_card_resources() -> void:
 	hand.clear()
 	discard_pile.clear()
 
-	for card_data in DataManager.cards:
+	for card_id in GameState.player_deck:
+		var card_data: Dictionary = _find_by_id(DataManager.cards, str(card_id))
+
+		if card_data.is_empty():
+			push_warning("Missing player deck card: " + str(card_id))
+			continue
+
 		var card: Dictionary = card_data.duplicate(true)
 		battle_deck.append(card)
 
@@ -618,6 +629,7 @@ func _apply_card_effect(card: Dictionary, target: Dictionary) -> void:
 func _check_battle_end() -> bool:
 	if _get_living_enemies().is_empty():
 		battle_over = true
+		_save_party_to_game_state()
 		action_buttons.hide()
 		target_buttons.hide()
 		guidance_failure_pending = false
@@ -631,6 +643,7 @@ func _check_battle_end() -> bool:
 
 	if _get_living_heroes().is_empty():
 		battle_over = true
+		_save_party_to_game_state()
 		action_buttons.hide()
 		target_buttons.hide()
 		guidance_failure_pending = false
@@ -643,6 +656,19 @@ func _check_battle_end() -> bool:
 		return true
 
 	return false
+
+
+func _save_party_to_game_state() -> void:
+	if battle_result_saved:
+		return
+
+	for hero in heroes:
+		var saved_hero: Dictionary = hero.duplicate(true)
+		GameState.update_party_member(saved_hero)
+
+	GameState.reset_battle_temp_states()
+	battle_result_saved = true
+	_add_log("Party state saved to GameState.")
 
 
 func _on_outcome_button_pressed() -> void:
