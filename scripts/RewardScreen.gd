@@ -10,6 +10,7 @@ signal navigation_requested(screen_name: String)
 @onready var continue_button: Button = $CenterContainer/VBoxContainer/ContinueButton
 
 var reward_chosen: bool = false
+var node_advanced: bool = false
 
 
 func _ready() -> void:
@@ -95,6 +96,11 @@ func _finish_reward(message: String) -> void:
 
 
 func _on_continue_button_pressed() -> void:
+	if node_advanced:
+		return
+
+	node_advanced = true
+	GameState.advance_to_next_node()
 	navigation_requested.emit("journey_map")
 
 

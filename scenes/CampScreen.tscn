@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/ReturnToJourneyScreen.gd" id="1_return"]
+[ext_resource type="Script" path="res://scripts/CampScreen.gd" id="1_camp"]
 
 [node name="CampScreen" type="Control"]
 layout_mode = 3
@@ -9,7 +9,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_return")
+script = ExtResource("1_camp")
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -20,14 +20,21 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="TitleLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-text = "Camp Screen"
+text = "A Fire Without Stars"
 horizontal_alignment = 1
 
-[node name="JourneyMapButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="DescriptionLabel" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-text = "Return to Journey Map"
+text = "The party pauses beside a small fire."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BreakCampButton" type="Button" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = "Break Camp"

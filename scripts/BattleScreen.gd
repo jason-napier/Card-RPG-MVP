@@ -33,6 +33,7 @@ var current_turn_index: int = 0
 var current_actor: Dictionary = {}
 var battle_over: bool = false
 var battle_result_saved: bool = false
+var battle_node_advanced: bool = false
 var pending_card_index: int = -1
 var guidance_failure_pending: bool = false
 
@@ -634,7 +635,7 @@ func _check_battle_end() -> bool:
 		target_buttons.hide()
 		guidance_failure_pending = false
 		guidance_failure_options.hide()
-		outcome_button.text = "Go to Reward Screen"
+		outcome_button.text = "Continue"
 		outcome_buttons.show()
 		current_turn_label.text = "Victory!"
 		_add_log("Victory!")
@@ -673,7 +674,12 @@ func _save_party_to_game_state() -> void:
 
 func _on_outcome_button_pressed() -> void:
 	if _get_living_enemies().is_empty():
-		navigation_requested.emit("reward")
+		if battle_node_advanced:
+			return
+
+		battle_node_advanced = true
+		GameState.advance_to_next_node()
+		navigation_requested.emit("journey_map")
 	else:
 		navigation_requested.emit("journey_map")
 

@@ -6,5 +6,20 @@
       "roadside_shade",
       "roadside_shade"
     ]
+  },
+  {
+    "id": "hollow_wolves",
+    "name": "Hollow Wolves",
+    "enemies": [
+      "hollow_wolf",
+      "hollow_wolf"
+    ]
+  },
+  {
+    "id": "doubt_eater_encounter",
+    "name": "The Doubt-Eater",
+    "enemies": [
+      "doubt_eater"
+    ]
   }
 ]

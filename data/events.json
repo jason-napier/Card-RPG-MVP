@@ -1,0 +1,89 @@
+[
+  {
+    "id": "first_whisper",
+    "name": "The First Whisper",
+    "description": "The party walks along a dead road beneath a starless sky. Their lanterns burn low. The Mage notices that the constellations are missing. The Healer hears faint crying from the trees. The Guardian orders the group to stay close. The Striker jokes, but even they keep a hand near their weapon. Then a warning enters their minds: \"Do not step where the shadow points.\"",
+    "choices": [
+      {
+        "text": "Let the Guardian lead carefully."
+      },
+      {
+        "text": "Guide the Mage to inspect the impossible shadow."
+      },
+      {
+        "text": "Force the party away from the road."
+      }
+    ]
+  },
+  {
+    "id": "cultist_aftermath",
+    "name": "Mercy Beneath the Shadows",
+    "description": "After the Roadside Shades fall, their shadow-forms collapse into human bodies. They were not monsters, but cultists hollowed out by the dark power they tried to command. Some are unconscious. Some are barely alive. One whispers, \"We called it... and it answered through us.\" The party must decide what to do with them.",
+    "choices": [
+      {
+        "text": "Spare the Cultists",
+        "protester": "Striker",
+        "trust_character_id": "striker",
+        "success_outcome": "spared",
+        "accept_result_outcome": "escaped",
+        "force_outcome": "spared"
+      },
+      {
+        "text": "Execute the Cultists",
+        "protester": "Healer",
+        "trust_character_id": "healer",
+        "success_outcome": "executed",
+        "accept_result_outcome": "spared",
+        "force_outcome": "executed"
+      }
+    ]
+  },
+  {
+    "id": "broken_shrine",
+    "name": "The Broken Shrine",
+    "description": "The party reaches a ruined roadside shrine. Its roof has collapsed, but the altar remains intact. A faded carving shows four travelers standing beneath a single star. The Healer recognizes it as an old blessing for safe passage. The Mage senses power beneath the altar. The Striker notices claw marks around the stone. The Guardian sees old blood.",
+    "choices": [
+      {
+        "text": "Let the Healer restore the shrine."
+      },
+      {
+        "text": "Guide the Mage to draw power from beneath the altar."
+      },
+      {
+        "text": "Tell the Guardian to destroy the altar."
+      },
+      {
+        "text": "Leave the shrine untouched."
+      }
+    ]
+  },
+  {
+    "id": "voice_in_the_dark",
+    "name": "The Voice in the Dark",
+    "description": "At the end of the road stands a black milestone with no inscription. The missing stars are reflected on its surface, though the sky above remains empty. Then another voice speaks - not the player's voice. \"It does not love you. It moves you. It does not save you. It spends you. Ask your guide what happens when you refuse.\"",
+    "choices": [
+      {
+        "text": "Remain silent."
+      },
+      {
+        "text": "Send a gentle sign."
+      },
+      {
+        "text": "Show them a vision of victory."
+      },
+      {
+        "text": "Force courage into the party."
+      }
+    ]
+  },
+  {
+    "id": "mission_complete",
+    "name": "One Star Returns",
+    "description": "When the Doubt-Eater falls, the black milestone cracks. One star returns to the sky. The party still does not fully understand the unseen guide, but they know something watched over them.",
+    "choices": [
+      {
+        "text": "Complete Mission"
+      }
+    ]
+  }
+]

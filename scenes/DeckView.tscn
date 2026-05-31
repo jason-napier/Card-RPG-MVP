@@ -29,10 +29,11 @@ text = "Deck View"
 horizontal_alignment = 1
 
 [node name="DataPreviewLabel" type="Label" parent="CenterContainer/VBoxContainer"]
-custom_minimum_size = Vector2(520, 120)
+custom_minimum_size = Vector2(720, 360)
 layout_mode = 2
 text = "Press Show Loaded Data to test JSON loading."
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="ShowDataButton" type="Button" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2

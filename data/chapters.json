@@ -1,0 +1,75 @@
+[
+  {
+    "id": "starless_road",
+    "name": "The Starless Road",
+    "description": "The party travels a cursed road beneath a starless sky, where shadows move with hunger and a dark presence challenges their trust in the unseen guide.",
+    "nodes": [
+      {
+        "id": "opening_event",
+        "display_name": "The First Whisper",
+        "type": "event",
+        "target_id": "first_whisper"
+      },
+      {
+        "id": "battle_1",
+        "display_name": "Roadside Shades",
+        "type": "battle",
+        "target_id": "roadside_shades"
+      },
+      {
+        "id": "cultist_aftermath",
+        "display_name": "Mercy Beneath the Shadows",
+        "type": "moral_trust_event",
+        "target_id": "cultist_aftermath"
+      },
+      {
+        "id": "reward_1",
+        "display_name": "Starlight Remnant",
+        "type": "reward",
+        "target_id": "reward_1"
+      },
+      {
+        "id": "camp_1",
+        "display_name": "A Fire Without Stars",
+        "type": "camp",
+        "target_id": "camp_1"
+      },
+      {
+        "id": "event_1",
+        "display_name": "The Broken Shrine",
+        "type": "event",
+        "target_id": "broken_shrine"
+      },
+      {
+        "id": "battle_2",
+        "display_name": "Hollow Wolves",
+        "type": "battle",
+        "target_id": "hollow_wolves"
+      },
+      {
+        "id": "reward_2",
+        "display_name": "Echo of the Road",
+        "type": "reward",
+        "target_id": "reward_2"
+      },
+      {
+        "id": "boss_event",
+        "display_name": "The Voice in the Dark",
+        "type": "event",
+        "target_id": "voice_in_the_dark"
+      },
+      {
+        "id": "boss_1",
+        "display_name": "The Doubt-Eater",
+        "type": "boss",
+        "target_id": "doubt_eater_encounter"
+      },
+      {
+        "id": "final_reward",
+        "display_name": "One Star Returns",
+        "type": "complete",
+        "target_id": "mission_complete"
+      }
+    ]
+  }
+]
